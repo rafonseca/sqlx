@@ -444,10 +444,13 @@ impl PgConnectOptions {
     /// We try using a socket if hostname starts with `/` or if socket parameter
     /// is specified.
     pub(crate) fn fetch_socket(&self) -> Option<String> {
-        match self.socket {
-            Some(ref socket) => {
-                let full_path = format!("{}/.s.PGSQL.{}", socket.display(), self.port);
-                Some(full_path)
+        match self.socket.to_str() {
+            Some(socket_str) => {
+                if let Some(abstract_dir) = socket_str.strip_prefix('@') {
+                    Some(format!("\0{}/.s.PGSQL.{}", abstract_dir, self.port));
+                } else {
+                    Some(format!("{}/.s.PGSQL.{}", socket_str, self.port));
+                };
             }
             None if self.host.starts_with('/') => {
                 let full_path = format!("{}/.s.PGSQL.{}", self.host, self.port);
